@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='54' r='34' fill='%23ffb703'/%3E%3Crect x='38' y='8' width='24' height='12' fill='%237a4a21'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #f6ead2;
+    background: radial-gradient(1100px 600px at 50% -10%, #3a2c50, #171126 70%);
+    min-height: 100vh; padding: 18px 14px 26px; }
+  header { text-align: center; margin-bottom: 10px; }
+  h1 { font-size: 40px; letter-spacing: 1px; color: #ffd76a; text-shadow: 0 2px 18px rgba(255,183,3,.45); }
+  h1 .twin { color: #ef6f9c; }
+  .tag { font-style: italic; color: #cdbfe0; margin-top: 2px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px auto 6px; max-width: 1180px; }
+  .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,215,106,.35);
+    border-radius: 999px; padding: 6px 14px; font-family: system-ui, sans-serif; font-size: 15px; }
+  .chip b { color: #ffd76a; }
+  #remain { background: #b5542f; border-color: #ffb703; font-weight: 700; }
+  .board { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; position: relative; }
+  figure { text-align: center; }
+  figcaption { font-family: system-ui, sans-serif; letter-spacing: 2px; text-transform: uppercase;
+    font-size: 13px; color: #cdbfe0; margin: 6px 0; }
+  canvas { width: min(560px, 94vw); height: auto; border-radius: 14px; cursor: crosshair;
+    border: 3px solid rgba(255,215,106,.55); box-shadow: 0 14px 40px rgba(0,0,0,.5); background: #222; }
+  #dots { text-align: center; margin: 10px 0 2px; }
+  .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; margin: 0 4px;
+    border: 2px solid #ffd76a; background: transparent; }
+  .dot.on { background: #22c55e; border-color: #22c55e; }
+  #msg { text-align: center; font-size: 18px; min-height: 26px; margin: 6px auto; max-width: 900px; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  button { font-family: system-ui, sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;
+    border-radius: 999px; border: 1px solid rgba(255,215,106,.6); padding: 8px 18px;
+    background: rgba(255,255,255,.08); color: #f6ead2; }
+  button:hover:not(:disabled) { background: rgba(255,183,3,.25); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.active { background: #ffb703; color: #2c1c05; }
+  .keys { text-align: center; color: #9d8fb8; font-family: system-ui, sans-serif; font-size: 13px; margin-top: 10px; }
+  #overlay { display: none; position: fixed; inset: 0; background: rgba(12,8,24,.72);
+    align-items: center; justify-content: center; z-index: 5; }
+  #overlay.show { display: flex; }
+  .card { background: #241a3d; border: 2px solid #ffb703; border-radius: 20px; padding: 34px 44px;
+    text-align: center; box-shadow: 0 24px 70px rgba(0,0,0,.6); max-width: 92vw; }
+  .card h2 { color: #ffd76a; font-size: 32px; margin-bottom: 8px; }
+  .card p { font-family: system-ui, sans-serif; margin-bottom: 18px; }
+  .card button { background: #ffb703; color: #2c1c05; font-size: 17px; padding: 11px 26px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏮 Twin <span class="twin">Lanterns</span> 🏮</h1>
+  <p class="tag">Spot the difference — seven changes hide in every twin picture.</p>
+</header>
+
+<div class="hud">
+  <span class="chip"><b id="levelName">Level 1</b> · <span id="levelSub"></span></span>
+  <span class="chip" id="found">0 / 7 found</span>
+  <span class="chip" id="remain">7 still hiding</span>
+  <span class="chip">⏱ <b id="time">0:00</b></span>
+  <span class="chip">★ <b id="score">0 pts</b></span>
+  <span class="chip" id="mistakes">0 misses</span>
+</div>
+
+<div class="board">
+  <figure><figcaption>Original</figcaption><canvas id="left" width="560" height="400"></canvas></figure>
+  <figure><figcaption>The Twin — spot the changes</figcaption><canvas id="right" width="560" height="400"></canvas></figure>
+</div>
+
+<div id="dots" aria-label="progress"></div>
+<p id="msg" role="status"></p>
+
+<div class="controls">
+  <button class="lvl" type="button">1 · Harbor Dawn</button>
+  <button class="lvl" type="button">2 · Night Market</button>
+  <button class="lvl" type="button">3 · Observatory Hill</button>
+  <button id="hintBtn" type="button">Hint (3)</button>
+  <button id="restartBtn" type="button">Restart scene</button>
+</div>
+<p class="keys">Click either picture where it differs · Arrow keys move the crosshair, Enter marks,
+Tab switches panel, H = hint, R = restart · A miss costs 5 seconds</p>
+
+<div id="overlay"><div class="card">
+  <h2 id="winTitle">Solved!</h2><p id="winText"></p>
+  <button id="nextBtn" type="button">Next scene →</button>
+</div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
